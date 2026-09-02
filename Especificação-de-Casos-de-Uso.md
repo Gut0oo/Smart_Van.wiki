@@ -1,7 +1,7 @@
 [Acesse Aqui](https://mackenzie365-my.sharepoint.com/:x:/g/personal/10436776_mackenzista_com_br/IQAu1X3s_vRpTJ6u9HaW-xa0AXGRZVAzVpAp9673YIUgpBc?email=gustavomelo.silva%40mackenzista.com.br&e=H1dQhZ)
 
 
-# Especificação UC01
+# 🔹Especificação UC01
 
 | Campo | Descrição |
 |---|---|
@@ -33,7 +33,7 @@
 
 ---
 
-# Especificação UC02
+# 🔹Especificação UC02
 
 | Especificação de caso de uso                |                                                                             |
 | ------------------------------------------- | --------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@
 
 ---
 
-# Especificação UC03
+# 🔹Especificação UC03
 
 | Especificação de caso de uso |                                                                                                            |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -100,3 +100,13 @@
 |               | 5.1. Sistema identifica que o CPF ou e-mail já está cadastrado.                   |
 |               | 5.2. Sistema informa que já existe um cadastro para os dados informados.          |
 |               | 5.3. Caso de uso é encerrado.                                                    |
+
+---
+
+# 🔹Especificação UC04
+
+
+
+---
+
+# 🔹Especificação UC05
