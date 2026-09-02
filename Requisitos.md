@@ -14,3 +14,5 @@
 - O sistema deve armazenar os dados sensíveis dos usuários de forma segura.
 - As informações de localização do transporte devem ser visualizadas somente pelo responsável e pelo motorista.
 - O sistema deve possuir escalabilidade por meio de um cluster Kubernetes.
+- O sistema deve garantir a disponibilidade das informações durante o tempo de funcionamento do serviço.
+- O sistema deve apresentar as informações de localização em tempo adequado para permitir o acompanhamento do transporte.
