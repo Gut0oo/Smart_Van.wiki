@@ -25,5 +25,11 @@ Para os **pais**, a plataforma facilita a busca por um transporte escolar confiÃ
 
 ## _ðŸ”¹Tecnologias_
 
--
--
+- Java
+- Springboot
+- AWS
+- React
+- Javascript
+- Docker
+- Jenkins
+- Postman
