@@ -1,0 +1,1 @@
+[Acesse Aqui](https://mackenzie365-my.sharepoint.com/:x:/r/personal/10436776_mackenzista_com_br/_layouts/15/Doc.aspx?sourcedoc=%7BEC7DD52E-F4FE-4C69-9EAE-F47696FB16B4%7D&file=Especificacao_caso%20de%20uso_smartvan.xlsx&action=default&mobileredirect=true)
