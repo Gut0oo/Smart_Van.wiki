@@ -12,16 +12,16 @@ Para os **pais**, a plataforma facilita a busca por um transporte escolar confi�
 ## _🔹Objetivos_
 
 - Facilitar o acesso a um transporte escolar seguro, confiável e organizado.
-- 
+- Facilitar a organização e gerenciamento dos alunos no transporte
 - 
 
 ## _🔹Funcionalidades_
 
 - Cadastro de pais, crianças, motoristas, escolas e endereços
-- Cadastro e gerenciamento de rotas e regiões atendidas
-- Busca de motoristas por localização, escolas atendidas e avaliações
--
--
+- Otimização e gerenciamento de rotas e regiões atendidas por meio de uma API de serviços de Mapa
+- Busca de motoristas por localização, escolas atendidas, horários de serviços, preço, disponibilidade e avaliações
+- Motoristas tem a capacidade de gerir de pagamentos de clientes
+- Validar documentos e veículos do motorista via API
 
 ## _🔹Tecnologias_
 
