@@ -1,5 +1,5 @@
 
-<img width="1128" height="1248" alt="image" src="https://github.com/user-attachments/assets/d3aa9eb7-bf45-49bf-88c8-31f09feaf8d2" />
+<img width="1274" height="1162" alt="image" src="https://github.com/user-attachments/assets/bdd4419d-7b50-4968-b892-e4859348e127" />
 
 
 
@@ -21,9 +21,9 @@ skinparam defaultFontSize 12
 actor "Usuário" as U
 actor "Responsável" as R
 actor "Motorista" as M
-actor "Administrador" as A
 actor "Serviço de Mapas" as MAPAS
 actor "Serviço de Notificações" as NOTIF
+actor "Administrador" as A
 
 U <|-- R
 U <|-- M
@@ -78,7 +78,7 @@ M --> UC19
 M --> UC20
 M --> UC11
 
-A --> UC21
+UC21 <-- A
 
 UC07 ..> UC08 : <<include>>
 UC15 ..> UC16 : <<include>>
@@ -88,6 +88,8 @@ UC21 ..> UC13 : <<include>>
 
 UC16 --> MAPAS
 UC17 --> NOTIF
+
+NOTIF -[hidden]down- A
 
 note bottom of UC11
   Aviso prévio de 30 dias para ambas as partes.
