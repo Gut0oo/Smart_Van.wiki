@@ -3,7 +3,7 @@
 
 
 
-## Código do diagrama de caso de uso:
+## 🔴​Código do diagrama de caso de uso:
 
 @startuml
 left to right direction
