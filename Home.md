@@ -28,7 +28,7 @@ Para os **pais**, a plataforma facilita a busca por um transporte escolar confi√
 - Java
 - Springboot
 - AWS
-- React
+- React Native (Mobile)
 - Javascript
 - Docker
 - Jenkins
