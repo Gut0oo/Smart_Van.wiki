@@ -4,7 +4,7 @@
 
 
 ## 🔴​Código do diagrama de caso de uso:
-
+```
 @startuml
 left to right direction
 skinparam packageStyle rectangle
@@ -103,3 +103,4 @@ note right of UC06
 end note
 
 @enduml
+```
