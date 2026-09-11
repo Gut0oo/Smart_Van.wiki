@@ -469,6 +469,7 @@ end
 
 ### ⚫​Codigo do diagrama:
 
+```
 @startuml seq09-registrar-falta
 title Registrar falta de aluno em data futura
 skinparam shadowing false
@@ -513,10 +514,14 @@ opt cancelamento do registro
   F --> R: desmarca a data
 end
 @enduml
+```
+
 ## 🔴​Geral nota:
 <img width="1424" height="1094" alt="image" src="https://github.com/user-attachments/assets/a9f26bde-2dc5-455d-a1b8-ac43431c0a0e" />
 
 ### ⚫Codigo do diagrama:
+
+```
 @startuml seq10-gerar-rota
 title Gerar rota do dia para os alunos atendidos
 skinparam shadowing false
@@ -568,10 +573,13 @@ else há contratos ativos
   end
 end
 @enduml
+```
+
 ## 🔴​Mesalidades:
 <img width="1868" height="1276" alt="image" src="https://github.com/user-attachments/assets/b683b447-4753-414f-aa01-f641370010c4" />
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq11-mensalidades
 title Gerar mensalidades e registrar pagamento
 skinparam shadowing false
@@ -639,10 +647,12 @@ note over J
   da aplicação, que responde a requisições.
 end note
 @enduml
+```
 ## 🔴​Cancelamento:
 <img width="1854" height="1432" alt="image" src="https://github.com/user-attachments/assets/9c1447e9-9e18-4bc0-bbb1-2497aa50784c" />
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq12-cancelamento
 title Solicitar cancelamento de contrato com aviso prévio
 skinparam shadowing false
@@ -714,3 +724,4 @@ end
 J --> S: encerra a execução
 deactivate J
 @enduml
+```
