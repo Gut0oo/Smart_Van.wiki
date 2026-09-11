@@ -516,7 +516,7 @@ end
 @enduml
 ```
 
-## 🔴​Geral nota:
+## 🔴​Geral Rota:
 <img width="1424" height="1094" alt="image" src="https://github.com/user-attachments/assets/a9f26bde-2dc5-455d-a1b8-ac43431c0a0e" />
 
 ### ⚫Codigo do diagrama:
