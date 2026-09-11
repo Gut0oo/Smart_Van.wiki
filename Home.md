@@ -13,7 +13,6 @@ Para os **pais**, a plataforma facilita a busca por um transporte escolar confi�
 
 - Facilitar o acesso a um transporte escolar seguro, confiável e organizado.
 - Facilitar a organização e gerenciamento dos alunos no transporte
-- 
 
 ## _🔹Funcionalidades_
 
