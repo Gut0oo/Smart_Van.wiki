@@ -6,6 +6,8 @@
 
 
 ### ⚫Codigo do diagrama:
+
+```
 @startuml seq01-criar-conta
 title Criar conta de acesso no sistema
 skinparam shadowing false
@@ -51,12 +53,14 @@ A --> F: 200 OK
 deactivate A
 F --> V: redireciona para a tela de login
 @enduml
+```
 
 ## 🔴​Autenticar:
 <img width="1002" height="791" alt="image" src="https://github.com/user-attachments/assets/74f0d918-f1a1-4eac-a00e-5738a5e090de" />
 
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq02-autenticar
 title Autenticar-se no sistema
 skinparam shadowing false
@@ -94,12 +98,15 @@ note right of A
   para não permitir enumeração de contas.
 end note
 @enduml
+```
 
 ## 🔴​Cadastro motorista:
 <img width="958" height="948" alt="image" src="https://github.com/user-attachments/assets/9755f396-d7f1-42c7-b671-b4676d3a42c4" />
 
 
 ### ⚫Codigo do diagrama:
+
+```
 @startuml seq03-cadastro-motorista
 title Manter dados cadastrais do motorista e do veículo
 skinparam shadowing false
@@ -142,12 +149,14 @@ A --> F: 200 OK
 deactivate A
 F --> M: exibe as escolas atendidas
 @enduml
+```
 
 ## 🔴​Enviar documentos:
 <img width="1459" height="893" alt="image" src="https://github.com/user-attachments/assets/e40f3325-a582-434c-a018-d55fcbd0d327" />
 
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq04-enviar-documentos
 title Enviar documentos do motorista para análise
 skinparam shadowing false
@@ -191,12 +200,14 @@ note right of S3
   gerada apenas para o administrador.
 end note
 @enduml
+```
 
 ## 🔴​Validar motorista:
 <img width="1393" height="1307" alt="image" src="https://github.com/user-attachments/assets/e4ae2283-af6a-4241-ae72-f2b73c43ee40" />
 
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq05-validar-motorista
 title Analisar documentação e validar cadastro do motorista
 skinparam shadowing false
@@ -261,12 +272,13 @@ note over DB
   são retornados na busca do responsável.
 end note
 @enduml
-
+```
 ## 🔴​Cadastro responsavel aluno:
 <img width="1112" height="1097" alt="image" src="https://github.com/user-attachments/assets/6d42df77-6226-4823-b1f4-0092f9da0109" />
 
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq06-cadastro-responsavel-aluno
 title Manter cadastro de responsável e de aluno
 skinparam shadowing false
@@ -319,10 +331,12 @@ note right of A
   para identificar e transportar.
 end note
 @enduml
+```
 ## 🔴​Buscar motorista:
 <img width="1321" height="986" alt="image" src="https://github.com/user-attachments/assets/47e74b0d-bef0-4e1a-a3e0-3444a4d0d4dd" />
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq07-buscar-motorista
 title Buscar motoristas validados por escola ou cidade
 skinparam shadowing false
@@ -372,11 +386,13 @@ note right of DB
   É a barreira central do sistema.
 end note
 @enduml
+```
 ## 🔴​Contratação:
 <img width="1312" height="1476" alt="image" src="https://github.com/user-attachments/assets/9e0b38a0-7973-4745-94a7-2b83282d5929" />
 
 
 ### ⚫Codigo do diagrama:
+```
 @startuml seq08-contratacao
 title Enviar proposta de contratação e aceite pelo motorista
 skinparam shadowing false
@@ -446,11 +462,13 @@ else motorista recusa
   F --> M: confirma a recusa
 end
 @enduml
+```
 
 ## 🔴​Registrar falta:
 <img width="1105" height="920" alt="image" src="https://github.com/user-attachments/assets/d5dfbe24-7ed1-4842-88e7-bae8dfe615aa" />
 
 ### ⚫​Codigo do diagrama:
+
 @startuml seq09-registrar-falta
 title Registrar falta de aluno em data futura
 skinparam shadowing false
