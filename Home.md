@@ -31,6 +31,7 @@ Para os **pais**, a plataforma facilita a busca por um transporte escolar confi√
 - Javascript
 - Docker
 - Jenkins
+- Kubernetes
 - Postman
 
 
