@@ -1,391 +1,70 @@
 # ➡️Diagramas de Sequências:
 ---
 
-## 🔴​Criar Conta:
-<img width="1158" height="961" alt="image" src="https://github.com/user-attachments/assets/b486f33d-6354-4497-b629-6f3fc1068474" />
-
+## 🔴​Buscar motorista:
+<img width="1321" height="986" alt="image" src="https://github.com/user-attachments/assets/47e74b0d-bef0-4e1a-a3e0-3444a4d0d4dd" />
+<img width="1321" height="986" alt="image" src="https://github.com/user-attachments/assets/bea5e10f-caf6-4e77-b908-772b36dc7a34" />
 
 ### ⚫Codigo do diagrama:
-
 ```
-@startuml seq01-criar-conta
+@startuml seq01-buscar-motorista
 title Criar conta de acesso no sistema
 skinparam shadowing false
 skinparam sequenceMessageAlign center
 
 actor "Visitante" as V
 participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
+participant "ServicoUsuario" as S
+participant "usuarios : RepositorioUsuario" as Repo
 participant "Serviço de E-mail" as MAIL
 
-V -> F: preenche e-mail, senha e tipo de perfil
-F -> F: valida formato e força da senha
+V -> F: preencherDados(email, senha, tipoUsuario)
+F -> F: validarFormatoEForca(email, senha)
 alt dados inválidos no cliente
-  F --> V: exibe erros no formulário
+  F --> V: exibirErrosFormulario()
 else dados válidos
-  F -> A: POST /auth/registrar
-  activate A
-  A -> DB: SELECT usuario WHERE email = ?
-  DB --> A: resultado da consulta
+  F -> S: registrarUsuario(email, senha, tipoUsuario)
+  activate S
+  S -> Repo: existeUsuarioCom(email)
+  Repo --> S: emailExiste (boolean)
 
   alt e-mail já cadastrado
-    A --> F: 409 Conflict
-    F --> V: informa que o e-mail já está em uso
+    S --> F: lanca Excecao(EmailJaCadastrado)
+    F --> V: exibirMensagem("E-mail já está em uso")
   else e-mail disponível
-    A -> A: gera hash da senha (bcrypt)
-    A -> DB: INSERT usuario (email, hash, tipo, status = pendente)
-    DB --> A: id do usuário
-    A -> A: gera token de confirmação
-    A -> MAIL: envia e-mail de confirmação
-    A --> F: 201 Created
-    deactivate A
-    F --> V: instrui a confirmar o e-mail
+    S -> S: senhaHash = codificarSenha(senha)
+    
+    create participant "novoUsuario : Usuario" as U
+    S -> U: <<create>> Usuario(email, senhaHash, tipoUsuario, StatusConta.PENDENTE)
+    
+    S -> Repo: adicionar(novoUsuario)
+    Repo --> S: usuarioSalvo
+    
+    S -> S: token = gerarTokenConfirmacao(novoUsuario.id)
+    S -> MAIL: enviarEmailConfirmacao(email, token)
+    
+    S --> F: RegistroRealizadoDTO
+    deactivate S
+    F --> V: instruirConfirmacaoEmail()
   end
 end
 
-V -> F: acessa link de confirmação
-F -> A: GET /auth/confirmar?token=...
-activate A
-A -> DB: UPDATE usuario SET status = ativo
-DB --> A: confirmação
-A --> F: 200 OK
-deactivate A
-F --> V: redireciona para a tela de login
+V -> F: acessarLinkConfirmacao(token)
+F -> S: confirmarConta(token)
+activate S
+S -> Repo: usuario = buscarPorToken(token)
+activate Repo
+Repo --> S: usuarioEncontrado
+deactivate Repo
+
+S -> U: setStatus(StatusConta.ATIVA)
+S -> Repo: atualizar(usuarioEncontrado)
+
+S --> F: ConfirmacaoSucessoDTO
+deactivate S
+F --> V: redirecionarParaLogin()
 @enduml
-```
 
-## 🔴​Autenticar:
-<img width="1002" height="791" alt="image" src="https://github.com/user-attachments/assets/74f0d918-f1a1-4eac-a00e-5738a5e090de" />
-
-
-### ⚫Codigo do diagrama:
-```
-@startuml seq02-autenticar
-title Autenticar-se no sistema
-skinparam shadowing false
-
-actor "Usuário" as U
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-
-U -> F: informa e-mail e senha
-F -> A: POST /auth/login
-activate A
-A -> DB: SELECT usuario WHERE email = ?
-DB --> A: registro do usuário
-
-alt usuário não encontrado ou senha incorreta
-  A -> A: compara hash da senha
-  A --> F: 401 Unauthorized
-  F --> U: exibe mensagem genérica de credencial inválida
-else conta ainda não confirmada
-  A --> F: 403 Forbidden
-  F --> U: solicita confirmação do e-mail
-else credenciais válidas
-  A -> A: gera token JWT com id, tipo e expiração
-  A -> DB: UPDATE usuario SET ultimo_acesso = now()
-  A --> F: 200 OK + token + tipo de perfil
-  deactivate A
-  F -> F: armazena o token
-  F --> U: redireciona ao painel correspondente ao perfil
-end
-
-note right of A
-  A mensagem de erro não distingue
-  e-mail inexistente de senha errada,
-  para não permitir enumeração de contas.
-end note
-@enduml
-```
-
-## 🔴​Cadastro motorista:
-<img width="958" height="948" alt="image" src="https://github.com/user-attachments/assets/9755f396-d7f1-42c7-b671-b4676d3a42c4" />
-
-
-### ⚫Codigo do diagrama:
-
-```
-@startuml seq03-cadastro-motorista
-title Manter dados cadastrais do motorista e do veículo
-skinparam shadowing false
-
-actor "Motorista" as M
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-
-M -> F: preenche dados pessoais e do veículo
-F -> A: POST /motoristas
-activate A
-A -> A: valida token JWT
-alt token ausente ou expirado
-  A --> F: 401 Unauthorized
-  F --> M: redireciona para o login
-else token válido
-  A -> A: valida CPF, placa e capacidade
-  alt dados inválidos
-    A --> F: 422 Unprocessable Entity
-    F --> M: destaca os campos com erro
-  else dados válidos
-    A -> DB: INSERT motorista (status = pendente)
-    DB --> A: id do motorista
-    A -> DB: INSERT veiculo vinculado ao motorista
-    DB --> A: id do veículo
-    A --> F: 201 Created
-    deactivate A
-    F --> M: confirma e direciona ao envio de documentos
-  end
-end
-
-M -> F: seleciona as escolas atendidas
-F -> A: PUT /motoristas/{id}/escolas
-activate A
-A -> DB: DELETE vínculos antigos
-A -> DB: INSERT novos vínculos motorista-escola
-DB --> A: confirmação
-A --> F: 200 OK
-deactivate A
-F --> M: exibe as escolas atendidas
-@enduml
-```
-
-## 🔴​Enviar documentos:
-<img width="1459" height="893" alt="image" src="https://github.com/user-attachments/assets/e40f3325-a582-434c-a018-d55fcbd0d327" />
-
-
-### ⚫Codigo do diagrama:
-```
-@startuml seq04-enviar-documentos
-title Enviar documentos do motorista para análise
-skinparam shadowing false
-
-actor "Motorista" as M
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-participant "Armazenamento\nde Objetos" as S3
-
-M -> F: seleciona arquivo e tipo de documento
-F -> F: valida extensão e tamanho
-alt arquivo inválido
-  F --> M: recusa o arquivo e explica o motivo
-else arquivo válido
-  F -> A: POST /documentos (multipart)
-  activate A
-  A -> A: valida token e perfil de motorista
-  A -> A: verifica tipo MIME real do arquivo
-  A -> S3: armazena arquivo em bucket privado
-  S3 --> A: chave do objeto
-  A -> DB: INSERT documento (tipo, chave, validade, status = em_analise)
-  DB --> A: id do documento
-  A --> F: 201 Created
-  deactivate A
-  F --> M: exibe o documento com status em análise
-end
-
-M -> F: consulta situação dos documentos
-F -> A: GET /motoristas/{id}/documentos
-activate A
-A -> DB: SELECT documentos do motorista
-DB --> A: lista de documentos
-A --> F: 200 OK + lista com status individual
-deactivate A
-F --> M: exibe quais documentos ainda faltam
-
-note right of S3
-  O bucket é privado. A visualização
-  ocorre por URL assinada temporária,
-  gerada apenas para o administrador.
-end note
-@enduml
-```
-
-## 🔴​Validar motorista:
-<img width="1393" height="1307" alt="image" src="https://github.com/user-attachments/assets/e4ae2283-af6a-4241-ae72-f2b73c43ee40" />
-
-
-### ⚫Codigo do diagrama:
-```
-@startuml seq05-validar-motorista
-title Analisar documentação e validar cadastro do motorista
-skinparam shadowing false
-
-actor "Administrador" as ADM
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-participant "Armazenamento\nde Objetos" as S3
-participant "Serviço de\nNotificações" as N
-
-ADM -> F: abre a fila de validação
-F -> A: GET /admin/validacoes?status=em_analise
-activate A
-A -> A: valida token e perfil de administrador
-alt perfil sem permissão
-  A --> F: 403 Forbidden
-  F --> ADM: nega o acesso
-else perfil autorizado
-  A -> DB: SELECT motoristas com documentos em análise
-  DB --> A: lista ordenada por data de envio
-  A --> F: 200 OK + fila
-  deactivate A
-  F --> ADM: exibe a fila
-end
-
-ADM -> F: seleciona um motorista
-F -> A: GET /admin/motoristas/{id}
-activate A
-A -> DB: SELECT motorista, veículo e documentos
-DB --> A: dados completos
-loop para cada documento
-  A -> S3: gera URL assinada temporária
-  S3 --> A: URL válida por tempo limitado
-end
-A --> F: 200 OK + dados e URLs
-deactivate A
-F --> ADM: exibe documentos, CNH, veículo e ficha criminal
-
-ADM -> F: registra parecer e decide
-F -> A: PATCH /admin/motoristas/{id}/validacao
-activate A
-alt documentação aprovada
-  A -> DB: UPDATE motorista SET status = validado
-  A -> DB: UPDATE documentos SET status = aprovado
-  A -> DB: INSERT log de auditoria (admin, data, decisão)
-  A -> N: notifica motorista sobre a aprovação
-  A --> F: 200 OK
-  F --> ADM: confirma a validação
-else documentação rejeitada
-  A -> DB: UPDATE motorista SET status = rejeitado
-  A -> DB: UPDATE documentos SET status = rejeitado, motivo
-  A -> DB: INSERT log de auditoria
-  A -> N: notifica motorista com o motivo da recusa
-  A --> F: 200 OK
-  deactivate A
-  F --> ADM: confirma a rejeição
-end
-
-note over DB
-  Somente motoristas com status validado
-  são retornados na busca do responsável.
-end note
-@enduml
-```
-## 🔴​Cadastro responsavel aluno:
-<img width="1112" height="1097" alt="image" src="https://github.com/user-attachments/assets/6d42df77-6226-4823-b1f4-0092f9da0109" />
-
-
-### ⚫Codigo do diagrama:
-```
-@startuml seq06-cadastro-responsavel-aluno
-title Manter cadastro de responsável e de aluno
-skinparam shadowing false
-
-actor "Responsável" as R
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-
-R -> F: preenche dados pessoais e endereço
-F -> A: POST /responsaveis
-activate A
-A -> A: valida token e perfil
-A -> A: valida CPF e CEP
-alt dados inválidos
-  A --> F: 422 Unprocessable Entity
-  F --> R: destaca os campos com erro
-else dados válidos
-  A -> DB: INSERT endereco
-  DB --> A: id do endereço
-  A -> DB: INSERT responsavel vinculado ao usuário
-  DB --> A: id do responsável
-  A --> F: 201 Created
-  deactivate A
-  F --> R: confirma e direciona ao cadastro de aluno
-end
-
-R -> F: solicita cadastro de aluno
-F -> A: GET /escolas
-activate A
-A -> DB: SELECT escolas
-DB --> A: lista de escolas
-A --> F: 200 OK + escolas
-deactivate A
-F --> R: exibe formulário com seleção de escola
-
-R -> F: informa nome, nascimento, série, escola e ponto de embarque
-F -> A: POST /alunos
-activate A
-A -> A: verifica se a escola existe
-A -> DB: INSERT aluno vinculado ao responsável e à escola
-DB --> A: id do aluno
-A --> F: 201 Created
-deactivate A
-F --> R: exibe o aluno na lista do painel
-
-note right of A
-  Coleta mínima de dados do menor,
-  conforme LGPD: apenas o necessário
-  para identificar e transportar.
-end note
-@enduml
-```
-## 🔴​Buscar motorista:
-<img width="1321" height="986" alt="image" src="https://github.com/user-attachments/assets/47e74b0d-bef0-4e1a-a3e0-3444a4d0d4dd" />
-
-### ⚫Codigo do diagrama:
-```
-@startuml seq07-buscar-motorista
-title Buscar motoristas validados por escola ou cidade
-skinparam shadowing false
-
-actor "Responsável" as R
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-
-R -> F: aplica filtros de escola, cidade ou nome
-F -> A: GET /motoristas?escola=&cidade=&nome=
-activate A
-A -> A: valida token e perfil de responsável
-
-alt responsável sem aluno cadastrado
-  A --> F: 409 Conflict
-  F --> R: solicita cadastrar um aluno antes de buscar
-else responsável apto
-  A -> DB: SELECT motoristas WHERE status = validado E filtros
-  DB --> A: motoristas encontrados
-  loop para cada motorista
-    A -> DB: SELECT contratos ativos do motorista
-    DB --> A: quantidade de contratos
-    A -> A: calcula vagas restantes pela capacidade do veículo
-  end
-  A --> F: 200 OK + lista com vagas disponíveis
-  deactivate A
-  alt nenhum resultado
-    F --> R: informa ausência de motoristas para o filtro
-  else há resultados
-    F --> R: exibe a lista de motoristas
-  end
-end
-
-R -> F: abre o perfil de um motorista
-F -> A: GET /motoristas/{id}/publico
-activate A
-A -> DB: SELECT dados públicos, veículo e escolas atendidas
-DB --> A: dados
-A --> F: 200 OK
-deactivate A
-F --> R: exibe perfil com selo de validação
-
-note right of DB
-  A cláusula status = validado é
-  condição obrigatória da consulta.
-  É a barreira central do sistema.
-end note
-@enduml
 ```
 ## 🔴​Contratação:
 <img width="1312" height="1476" alt="image" src="https://github.com/user-attachments/assets/9e0b38a0-7973-4745-94a7-2b83282d5929" />
