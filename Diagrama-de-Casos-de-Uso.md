@@ -1,7 +1,4 @@
-
-<img width="1274" height="1162" alt="image" src="https://github.com/user-attachments/assets/bdd4419d-7b50-4968-b892-e4859348e127" />
-
-
+<img width="1274" height="1162" alt="image" src="https://github.com/user-attachments/assets/41b25cae-4040-4067-8330-afcf26fd7977" />
 
 ## 🔴​Código do diagrama de caso de uso:
 ```
