@@ -2,201 +2,203 @@
 ---
 
 ## 🔴​Buscar motorista:
-<img width="1321" height="986" alt="image" src="https://github.com/user-attachments/assets/47e74b0d-bef0-4e1a-a3e0-3444a4d0d4dd" />
-<img width="1321" height="986" alt="image" src="https://github.com/user-attachments/assets/bea5e10f-caf6-4e77-b908-772b36dc7a34" />
+<img width="1044" height="564" alt="image" src="https://github.com/user-attachments/assets/ecc2e9e0-262c-4d24-8dc8-991afddc9ea6" />
 
 ### ⚫Codigo do diagrama:
 ```
-@startuml seq01-buscar-motorista
-title Criar conta de acesso no sistema
+@startuml seq07-buscar-motorista
+title Buscar motoristas validados por escola ou cidade
 skinparam shadowing false
 skinparam sequenceMessageAlign center
 
-actor "Visitante" as V
+actor "Responsável" as R
 participant "Front-end" as F
-participant "ServicoUsuario" as S
-participant "usuarios : RepositorioUsuario" as Repo
-participant "Serviço de E-mail" as MAIL
+participant "ServicoMotorista" as S
+participant "responsaveis : RepositorioResponsavel" as RepoResp
+participant "motoristas : RepositorioMotorista" as RepoMot
+participant "contratos : RepositorioContrato" as RepoContrato
 
-V -> F: preencherDados(email, senha, tipoUsuario)
-F -> F: validarFormatoEForca(email, senha)
-alt dados inválidos no cliente
-  F --> V: exibirErrosFormulario()
-else dados válidos
-  F -> S: registrarUsuario(email, senha, tipoUsuario)
-  activate S
-  S -> Repo: existeUsuarioCom(email)
-  Repo --> S: emailExiste (boolean)
+R -> F: preencherFiltrosBusca(escola, cidade, nome)
+F -> S: buscarMotoristasValidados(idResponsavel, escola, cidade, nome)
+activate S
 
-  alt e-mail já cadastrado
-    S --> F: lanca Excecao(EmailJaCadastrado)
-    F --> V: exibirMensagem("E-mail já está em uso")
-  else e-mail disponível
-    S -> S: senhaHash = codificarSenha(senha)
+S -> RepoResp: possuiAlunosCadastrados(idResponsavel)
+activate RepoResp
+RepoResp --> S: possuiAluno : boolean
+deactivate RepoResp
+
+alt possuiAluno == false
+  S --> F: lanca Excecao(ResponsavelSemAlunoCadastrado)
+  F --> R: solicitarCadastroDeAluno()
+else possuiAluno == true
+  S -> RepoMot: buscarPorFiltrosEStatus(escola, cidade, nome, StatusMotorista.VALIDADO)
+  activate RepoMot
+  RepoMot --> S: listaMotoristas : List<Motorista>
+  deactivate RepoMot
+  
+  loop para cada motorista em listaMotoristas
+    S -> RepoContrato: contarAtivosPorMotorista(motorista.id, StatusContrato.ATIVO)
+    activate RepoContrato
+    RepoContrato --> S: qtdContratosAtivos : Integer
+    deactivate RepoContrato
     
-    create participant "novoUsuario : Usuario" as U
-    S -> U: <<create>> Usuario(email, senhaHash, tipoUsuario, StatusConta.PENDENTE)
-    
-    S -> Repo: adicionar(novoUsuario)
-    Repo --> S: usuarioSalvo
-    
-    S -> S: token = gerarTokenConfirmacao(novoUsuario.id)
-    S -> MAIL: enviarEmailConfirmacao(email, token)
-    
-    S --> F: RegistroRealizadoDTO
-    deactivate S
-    F --> V: instruirConfirmacaoEmail()
+    S -> S: calcularVagasRestantes(motorista.veiculo.capacidade, qtdContratosAtivos)
+  end
+  S --> F: listaResultados : List<MotoristaResumoDTO>
+  deactivate S
+  
+  alt listaResultados.isEmpty()
+    F --> R: exibirMensagem("Nenhum motorista encontrado para o filtro")
+  else possui resultados
+    F --> R: exibirListaMotoristas(listaResultados)
   end
 end
 
-V -> F: acessarLinkConfirmacao(token)
-F -> S: confirmarConta(token)
+R -> F: selecionarPerfil(idMotorista)
+F -> S: obterPerfilPublico(idMotorista)
 activate S
-S -> Repo: usuario = buscarPorToken(token)
-activate Repo
-Repo --> S: usuarioEncontrado
-deactivate Repo
-
-S -> U: setStatus(StatusConta.ATIVA)
-S -> Repo: atualizar(usuarioEncontrado)
-
-S --> F: ConfirmacaoSucessoDTO
+S -> RepoMot: buscarPorIdComVeiculoEEscolas(idMotorista)
+activate RepoMot
+RepoMot --> S: motorista : Motorista
+deactivate RepoMot
+S --> F: PerfilMotoristaDTO
 deactivate S
-F --> V: redirecionarParaLogin()
-@enduml
+F --> R: exibirPerfil(PerfilMotoristaDTO)
 
+note right of RepoMot
+  O parâmetro status = StatusMotorista.VALIDADO
+  é condição obrigatória da consulta no repositório.
+  É a barreira central do sistema.
+end note
+@enduml
 ```
 ## 🔴​Contratação:
-<img width="1312" height="1476" alt="image" src="https://github.com/user-attachments/assets/9e0b38a0-7973-4745-94a7-2b83282d5929" />
-
+<img width="1044" height="1044" alt="image" src="https://github.com/user-attachments/assets/ac1a0ea8-1a6d-4c5a-9ad1-6898fe19f724" />
 
 ### ⚫Codigo do diagrama:
 ```
 @startuml seq08-contratacao
 title Enviar proposta de contratação e aceite pelo motorista
 skinparam shadowing false
+skinparam sequenceMessageAlign center
 
 actor "Responsável" as R
 participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
+participant "ServicoContrato" as S
+participant "responsaveis :\nRepositorioResponsavel" as RepoResp
+participant "motoristas :\nRepositorioMotorista" as RepoMot
+participant "contratos :\nRepositorioContrato" as RepoCont
 participant "Serviço de\nNotificações" as N
 actor "Motorista" as M
 
-R -> F: seleciona aluno, valor e mensagem
-F -> A: POST /contratos
-activate A
-A -> A: valida token e propriedade do aluno
+R -> F: preencherProposta(idAluno, idMotorista, valorMensal, mensagem)
+F -> S: criarProposta(idResponsavel, idMotorista, idAluno, valorMensal)
+activate S
+S -> RepoResp: verificarPropriedadeAluno(idResponsavel, idAluno)
+activate RepoResp
+RepoResp --> S: pertenceAoResponsavel (boolean)
+deactivate RepoResp
 
-alt aluno não pertence ao responsável
-  A --> F: 403 Forbidden
-  F --> R: nega a operação
-else motorista sem vaga disponível
-  A -> DB: SELECT contratos ativos do motorista
-  DB --> A: contagem
-  A --> F: 409 Conflict
-  F --> R: informa que o motorista está sem vagas
-else já existe proposta pendente para o aluno
-  A --> F: 409 Conflict
-  F --> R: informa a duplicidade
-else proposta permitida
-  A -> DB: INSERT contrato (status = pendente, valor, aluno)
-  DB --> A: id do contrato
-  A -> N: notifica o motorista sobre a nova proposta
-  A --> F: 201 Created
-  deactivate A
-  F --> R: confirma o envio da proposta
-end
-
-N -> M: entrega a notificação
-M -> F: abre a lista de propostas recebidas
-F -> A: GET /contratos?status=pendente
-activate A
-A -> DB: SELECT propostas do motorista
-DB --> A: lista com responsável, aluno e valor
-A --> F: 200 OK
-deactivate A
-F --> M: exibe as propostas
-
-M -> F: decide sobre a proposta
-F -> A: PATCH /contratos/{id}
-activate A
-alt motorista aceita
-  A -> DB: SELECT capacidade e contratos ativos
-  DB --> A: verificação de vaga
-  alt vaga indisponível no momento do aceite
-    A --> F: 409 Conflict
-    F --> M: informa que a vaga foi ocupada
-  else vaga disponível
-    A -> DB: UPDATE contrato SET status = ativo, data_inicio = hoje
-    A -> N: notifica o responsável sobre o aceite
-    A --> F: 200 OK
-    F --> M: confirma o contrato ativo
+alt pertenceAoResponsavel == false
+  S --> F: lanca Excecao(AcessoNegado)
+  F --> R: exibirMensagem("Aluno não pertence ao responsável")
+else pertence
+  S -> RepoMot: buscarPorId(idMotorista)
+  activate RepoMot
+  RepoMot --> S: motorista
+  deactivate RepoMot
+  
+  S -> RepoCont: contarPorMotoristaEStatus(idMotorista, StatusContrato.ATIVO)
+  activate RepoCont
+  RepoCont --> S: qtdContratosAtivos
+  deactivate RepoCont
+  
+  alt qtdContratosAtivos >= motorista.veiculo.capacidade
+    S --> F: lanca Excecao(SemVagasDisponiveis)
+    F --> R: exibirMensagem("O motorista está sem vagas")
+  else vaga disponivel
+    S -> RepoCont: existePropostaPendente(idAluno, idMotorista, StatusContrato.PENDENTE)
+    activate RepoCont
+    RepoCont --> S: existeDuplicidade (boolean)
+    deactivate RepoCont
+    
+    alt existeDuplicidade == true
+      S --> F: lanca Excecao(PropostaJaExistente)
+      F --> R: exibirMensagem("Já existe proposta pendente")
+    else proposta permitida
+      create participant "novoContrato : Contrato" as C
+      S -> C: <<create>> Contrato(valorMensal, StatusContrato.PENDENTE, idAluno, idResponsavel, idMotorista)
+      
+      S -> RepoCont: adicionar(novoContrato)
+      activate RepoCont
+      RepoCont --> S: contratoSalvo
+      deactivate RepoCont
+      
+      S -> N: notificarNovaProposta(idMotorista, contratoSalvo.id)
+      S --> F: PropostaCriadaDTO
+      deactivate S
+      F --> R: confirmarEnvioDaProposta()
+    end
   end
-else motorista recusa
-  A -> DB: UPDATE contrato SET status = recusado
-  A -> N: notifica o responsável sobre a recusa
-  A --> F: 200 OK
-  deactivate A
-  F --> M: confirma a recusa
-end
-@enduml
-```
-
-## 🔴​Registrar falta:
-<img width="1105" height="920" alt="image" src="https://github.com/user-attachments/assets/d5dfbe24-7ed1-4842-88e7-bae8dfe615aa" />
-
-### ⚫​Codigo do diagrama:
-
-```
-@startuml seq09-registrar-falta
-title Registrar falta de aluno em data futura
-skinparam shadowing false
-
-actor "Responsável" as R
-participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
-participant "Serviço de\nNotificações" as N
-
-R -> F: abre o calendário e seleciona a data
-F -> A: POST /faltas
-activate A
-A -> A: valida token e propriedade do aluno
-
-alt data no passado ou no dia corrente após o horário limite
-  A --> F: 422 Unprocessable Entity
-  F --> R: informa que a falta deve ser registrada com antecedência
-else aluno sem contrato ativo
-  A --> F: 409 Conflict
-  F --> R: informa a ausência de contrato
-else falta já registrada para a data
-  A --> F: 409 Conflict
-  F --> R: informa a duplicidade
-else registro permitido
-  A -> DB: INSERT falta (aluno, data, motivo)
-  DB --> A: id da falta
-  A -> N: notifica o motorista sobre a ausência
-  A --> F: 201 Created
-  deactivate A
-  F --> R: marca a data no calendário
 end
 
-opt cancelamento do registro
-  R -> F: remove a marcação
-  F -> A: DELETE /faltas/{id}
-  activate A
-  A -> DB: DELETE falta
-  A -> N: notifica o motorista sobre o cancelamento
-  A --> F: 204 No Content
-  deactivate A
-  F --> R: desmarca a data
+== Avaliação da Proposta ==
+
+N -> M: entregarNotificacao()
+M -> F: acessarPropostasRecebidas()
+F -> S: listarPropostasPendentes(idMotorista)
+activate S
+S -> RepoCont: buscarPorMotoristaEStatus(idMotorista, StatusContrato.PENDENTE)
+activate RepoCont
+RepoCont --> S: listaPropostas : List<Contrato>
+deactivate RepoCont
+S --> F: listaPropostasDTO
+deactivate S
+F --> M: exibirPropostas(listaPropostasDTO)
+
+M -> F: avaliarProposta(idContrato, aceitou)
+F -> S: processarDecisaoProposta(idContrato, aceitou)
+activate S
+S -> RepoCont: buscarPorId(idContrato)
+activate RepoCont
+RepoCont --> S: contratoPendente : Contrato
+deactivate RepoCont
+
+alt aceitou == true
+  S -> RepoMot: buscarPorId(contratoPendente.motorista.id)
+  activate RepoMot
+  RepoMot --> S: motorista
+  deactivate RepoMot
+  
+  S -> RepoCont: contarPorMotoristaEStatus(motorista.id, StatusContrato.ATIVO)
+  activate RepoCont
+  RepoCont --> S: qtdContratosAtivos
+  deactivate RepoCont
+  
+  alt qtdContratosAtivos >= motorista.veiculo.capacidade
+    S --> F: lanca Excecao(VagaOcupada)
+    F --> M: exibirMensagem("A vaga foi ocupada por outro contrato")
+  else vaga disponível
+    S -> C: setStatus(StatusContrato.ATIVO)
+    S -> C: setDataInicio(hoje)
+    S -> RepoCont: atualizar(contratoPendente)
+    S -> N: notificarAceite(contratoPendente.responsavel.id)
+    S --> F: ContratoAtivoDTO
+    F --> M: confirmarContratoAtivo()
+  end
+else aceitou == false
+  S -> C: setStatus(StatusContrato.RECUSADO)
+  S -> RepoCont: atualizar(contratoPendente)
+  S -> N: notificarRecusa(contratoPendente.responsavel.id)
+  S --> F: PropostaRecusadaDTO
+  deactivate S
+  F --> M: confirmarRecusa()
 end
 @enduml
 ```
 
 ## 🔴​Geral Rota:
-<img width="1424" height="1094" alt="image" src="https://github.com/user-attachments/assets/a9f26bde-2dc5-455d-a1b8-ac43431c0a0e" />
+<img width="1044" height="627" alt="image" src="https://github.com/user-attachments/assets/1ce1f128-5397-46e9-93f4-9c99c39c59ce" />
 
 ### ⚫Codigo do diagrama:
 
@@ -204,50 +206,73 @@ end
 @startuml seq10-gerar-rota
 title Gerar rota do dia para os alunos atendidos
 skinparam shadowing false
+skinparam sequenceMessageAlign center
 
 actor "Motorista" as M
 participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
+participant "ServicoRota" as S
+participant "contratos :\nRepositorioContrato" as RepoContrato
+participant "faltas :\nRepositorioFalta" as RepoFalta
+participant "rotas :\nRepositorioRota" as RepoRota
 participant "Serviço de Mapas" as MAPAS
 participant "Serviço de\nNotificações" as N
 
-M -> F: abre a rota do dia
-F -> A: GET /rotas/hoje
-activate A
-A -> A: valida token e perfil de motorista
-A -> DB: SELECT contratos ativos do motorista
-DB --> A: alunos, endereços e escolas
+M -> F: acessarRotaDoDia()
+F -> S: gerarRotaDoDia(idMotorista, dataHoje)
+activate S
 
-alt nenhum contrato ativo
-  A --> F: 200 OK + rota vazia
-  F --> M: informa ausência de alunos para hoje
+S -> RepoContrato: buscarPorMotoristaEStatus(idMotorista, StatusContrato.ATIVO)
+activate RepoContrato
+RepoContrato --> S: listaContratos : List<Contrato>
+deactivate RepoContrato
+
+alt listaContratos.isEmpty()
+  S --> F: RotaVaziaDTO
+  F --> M: exibirMensagem("Ausência de alunos para hoje")
 else há contratos ativos
-  A -> DB: SELECT faltas registradas para a data
-  DB --> A: alunos ausentes
-  A -> A: remove as paradas dispensadas
+  S -> RepoFalta: buscarPorAlunosEData(listaContratos.map(c -> c.aluno), dataHoje)
+  activate RepoFalta
+  RepoFalta --> S: listaFaltas : List<Falta>
+  deactivate RepoFalta
+  
+  S -> S: alunosConfirmados = removerParadasDispensadas(listaContratos, listaFaltas)
 
-  alt rota já calculada hoje e sem alterações
-    A -> DB: SELECT rota da data
-    DB --> A: rota persistida
-    A --> F: 200 OK + rota em cache
+  S -> RepoRota: buscarPorMotoristaEData(idMotorista, dataHoje)
+  activate RepoRota
+  RepoRota --> S: rotaPersistida : Rota
+  deactivate RepoRota
+
+  alt rotaPersistida != null && isValidada(rotaPersistida, alunosConfirmados)
+    S --> F: RotaDTO(rotaPersistida)
+    F --> M: exibirRota(rotaPersistida)
   else recálculo necessário
-    A -> MAPAS: solicita ordenação e tempo estimado das paradas
+    S -> MAPAS: solicitarOrdenacaoETempoEstimado(alunosConfirmados.map(a -> a.endereco))
     activate MAPAS
     alt serviço indisponível ou limite excedido
-      MAPAS --> A: erro
+      MAPAS --> S: lanca Excecao(ServicoIndisponivel)
       deactivate MAPAS
-      A -> A: aplica ordenação padrão por proximidade de CEP
-      A --> F: 200 OK + rota não otimizada + aviso
-      F --> M: exibe a rota com aviso de indisponibilidade
+      S -> S: listaParadas = ordenarPorProximidadeCEP(alunosConfirmados)
+      
+      create participant "novaRota : Rota" as R1
+      S -> R1: <<create>> Rota(dataHoje, listaParadas, otimizada = false)
+      
+      S --> F: RotaDTO(novaRota, aviso = true)
+      F --> M: exibirRotaComAvisoDeIndisponibilidade()
     else resposta obtida
-      MAPAS --> A: ordem otimizada e tempo estimado
-      A -> DB: INSERT rota (data, ordem, tempo estimado)
-      DB --> A: id da rota
-      A -> N: envia tempo estimado aos responsáveis
-      A --> F: 200 OK + rota otimizada
-      deactivate A
-      F --> M: exibe paradas na ordem e alunos ausentes destacados
+      MAPAS --> S: paradasOtimizadas
+      
+      create participant "novaRota : Rota" as R2
+      S -> R2: <<create>> Rota(dataHoje, paradasOtimizadas, otimizada = true)
+      
+      S -> RepoRota: adicionar(novaRota)
+      activate RepoRota
+      RepoRota --> S: rotaSalva
+      deactivate RepoRota
+      
+      S -> N: notificarTempoEstimado(rotaSalva.paradas, responsaveis)
+      S --> F: RotaDTO(rotaSalva)
+      deactivate S
+      F --> M: exibirParadasNaOrdem(alunosAusentesDestacados = true)
     end
   end
 end
@@ -255,152 +280,197 @@ end
 ```
 
 ## 🔴​Mesalidades:
-<img width="1868" height="1276" alt="image" src="https://github.com/user-attachments/assets/b683b447-4753-414f-aa01-f641370010c4" />
+<img width="1044" height="854" alt="image" src="https://github.com/user-attachments/assets/c2680d3f-656f-4e9d-ad49-4c0291ff0993" />
 
 ### ⚫Codigo do diagrama:
 ```
 @startuml seq11-mensalidades
 title Gerar mensalidades e registrar pagamento
 skinparam shadowing false
+skinparam sequenceMessageAlign center
 
-participant "Agendador" as S
-participant "Rotina de\nCobrança" as J
-database "PostgreSQL" as DB
+participant "Agendador" as AGENDA
+participant "ServicoMensalidade" as S
+participant "contratos :\nRepositorioContrato" as RepoContrato
+participant "mensalidades :\nRepositorioMensalidade" as RepoMensalidade
 participant "Serviço de\nNotificações" as N
 actor "Motorista" as M
 actor "Responsável" as R
 participant "Front-end" as F
-participant "API" as A
 
 == Geração automática, sem interação de usuário ==
 
-S -> J: dispara no primeiro dia do mês
-activate J
-J -> DB: SELECT contratos WHERE status = ativo
-DB --> J: contratos vigentes
+AGENDA -> S: gerarMensalidadesDoMes(competenciaAtual)
+activate S
+S -> RepoContrato: buscarPorStatus(StatusContrato.ATIVO)
+activate RepoContrato
+RepoContrato --> S: listaContratosAtivos : List<Contrato>
+deactivate RepoContrato
 
-loop para cada contrato ativo
-  J -> DB: SELECT mensalidade da competência
-  DB --> J: resultado
-  alt mensalidade já existe
-    J -> J: ignora, evitando duplicidade
-  else não existe
-    J -> DB: INSERT mensalidade (competência, valor, vencimento, pendente)
-    DB --> J: id da mensalidade
-    J -> N: envia aviso de vencimento ao responsável
+loop para cada contrato em listaContratosAtivos
+  S -> RepoMensalidade: existePorContratoECompetencia(contrato.id, competenciaAtual)
+  activate RepoMensalidade
+  RepoMensalidade --> S: mensalidadeExiste : boolean
+  deactivate RepoMensalidade
+  
+  alt mensalidadeExiste == true
+    S -> S: ignorarMensalidadeDuplicada()
+  else mensalidadeExiste == false
+    create participant "novaMensalidade : Mensalidade" as Mens
+    S -> Mens: <<create>> Mensalidade(competenciaAtual, contrato.valorMensal, vencimentoCalculado, StatusMensalidade.PENDENTE, contrato)
+    
+    S -> RepoMensalidade: adicionar(novaMensalidade)
+    activate RepoMensalidade
+    RepoMensalidade --> S: mensalidadeSalva
+    deactivate RepoMensalidade
+    
+    S -> N: notificarAvisoVencimento(contrato.responsavel.id, mensalidadeSalva.id)
   end
 end
-J --> S: encerra a execução e registra o log
-deactivate J
+S --> AGENDA: logGeracaoConcluida()
+deactivate S
 
 == Consulta e baixa manual ==
 
-R -> F: consulta mensalidades
-F -> A: GET /mensalidades
-activate A
-A -> DB: SELECT mensalidades dos contratos do responsável
-DB --> A: lista com status
-A --> F: 200 OK
-deactivate A
-F --> R: exibe competências, valores e situação
+R -> F: consultarMensalidades()
+F -> S: listarMensalidadesPorResponsavel(idResponsavel)
+activate S
+S -> RepoMensalidade: buscarPorResponsavelId(idResponsavel)
+activate RepoMensalidade
+RepoMensalidade --> S: listaMensalidades : List<Mensalidade>
+deactivate RepoMensalidade
+S --> F: ListaMensalidadesDTO
+deactivate S
+F --> R: exibirCompetenciasEValores(ListaMensalidadesDTO)
 
-M -> F: registra o recebimento de uma mensalidade
-F -> A: PATCH /mensalidades/{id}
-activate A
-A -> A: valida que o contrato pertence ao motorista
-alt mensalidade já quitada
-  A --> F: 409 Conflict
-  F --> M: informa que já consta como paga
+M -> F: registrarPagamento(idMensalidade)
+F -> S: baixarMensalidade(idMensalidade, idMotorista)
+activate S
+S -> RepoMensalidade: buscarPorId(idMensalidade)
+activate RepoMensalidade
+RepoMensalidade --> S: mensalidade : Mensalidade
+deactivate RepoMensalidade
+
+S -> S: validarPropriedadeContrato(mensalidade.contrato, idMotorista)
+
+alt mensalidade.status == StatusMensalidade.PAGA
+  S --> F: lanca Excecao(MensalidadeJaQuitada)
+  F --> M: exibirMensagem("Mensalidade já consta como paga")
 else baixa permitida
-  A -> DB: UPDATE mensalidade SET status = paga, data_pagamento = hoje
-  A -> DB: INSERT log de auditoria
-  A -> N: notifica o responsável sobre a baixa
-  A --> F: 200 OK
-  deactivate A
-  F --> M: confirma o registro
+  S -> Mens: setStatus(StatusMensalidade.PAGA)
+  S -> Mens: setDataPagamento(hoje)
+  S -> RepoMensalidade: atualizar(mensalidade)
+  
+  S -> S: registrarLogAuditoria()
+  S -> N: notificarBaixaPagamento(mensalidade.contrato.responsavel.id, mensalidade.id)
+  
+  S --> F: MensalidadePagaDTO
+  deactivate S
+  F --> M: confirmarRegistroPagamento()
 end
 
-note over J
-  Fluxo sem ator humano e sem requisição HTTP.
-  O gatilho é temporal, diferente do restante
-  da aplicação, que responde a requisições.
+note over AGENDA, S
+  O fluxo de geração automática ocorre sem ator
+  humano e sem requisição HTTP. O gatilho é
+  temporal, operando diretamente nas coleções de domínio.
 end note
 @enduml
 ```
 ## 🔴​Cancelamento:
-<img width="1854" height="1432" alt="image" src="https://github.com/user-attachments/assets/9c1447e9-9e18-4bc0-bbb1-2497aa50784c" />
+<img width="1044" height="822" alt="image" src="https://github.com/user-attachments/assets/2537d1d5-b0ac-48ba-a6ac-847deaad4379" />
 
 ### ⚫Codigo do diagrama:
 ```
 @startuml seq12-cancelamento
 title Solicitar cancelamento de contrato com aviso prévio
 skinparam shadowing false
+skinparam sequenceMessageAlign center
 
-actor "Solicitante\n(responsável ou motorista)" as SOL
+actor "Solicitante\n(Responsável ou Motorista)" as SOL
 participant "Front-end" as F
-participant "API" as A
-database "PostgreSQL" as DB
+participant "ServicoContrato" as S
+participant "contratos :\nRepositorioContrato" as RepoContrato
+participant "mensalidades :\nRepositorioMensalidade" as RepoMensalidade
 participant "Serviço de\nNotificações" as N
-participant "Agendador" as S
-participant "Rotina de\nEncerramento" as J
+participant "Agendador" as AGENDA
 
-SOL -> F: solicita cancelamento e informa o motivo
-F --> SOL: exibe a data de encerramento efetivo e pede confirmação
-SOL -> F: confirma
-F -> A: POST /contratos/{id}/cancelamento
-activate A
-A -> A: valida token e participação no contrato
+SOL -> F: iniciarCancelamento(motivo)
+F --> SOL: exibirDataEncerramentoEConfirmacao()
+SOL -> F: confirmarCancelamento()
 
+F -> S: registrarSolicitacaoCancelamento(idContrato, idSolicitante, tipoSolicitante, motivo)
+activate S
+S -> RepoContrato: buscarPorId(idContrato)
+activate RepoContrato
+RepoContrato --> S: contrato : Contrato
+deactivate RepoContrato
+
+S -> S: validarParticipacaoNoContrato(contrato, idSolicitante)
 alt solicitante não é parte do contrato
-  A --> F: 403 Forbidden
-  F --> SOL: nega a operação
-else contrato não está ativo
-  A --> F: 409 Conflict
-  F --> SOL: informa que o contrato não pode ser cancelado
-else já existe solicitação registrada
-  A --> F: 409 Conflict
-  F --> SOL: informa a solicitação anterior e a data efetiva
+  S --> F: lanca Excecao(AcessoNegado)
+  F --> SOL: exibirMensagem("Operação não permitida")
+else contrato.status != StatusContrato.ATIVO
+  S --> F: lanca Excecao(ContratoNaoAtivo)
+  F --> SOL: exibirMensagem("Contrato não pode ser cancelado")
+else contrato.dataSolicitacaoCancelamento != null
+  S --> F: lanca Excecao(CancelamentoJaSolicitado)
+  F --> SOL: exibirMensagem("Solicitação anterior já registrada")
 else solicitação válida
-  A -> A: calcula data efetiva = hoje + 30 dias
-  A -> DB: UPDATE contrato SET data_solicitacao, data_encerramento, solicitante
-  note right of DB
-    O status permanece ativo.
-    Nenhum registro é excluído.
+  S -> S: dataEfetiva = calcularAvisoPrevio(hoje, 30 dias)
+  
+  S -> contrato: setDataSolicitacaoCancelamento(hoje)
+  S -> contrato: setDataEncerramentoEfetivo(dataEfetiva)
+  S -> contrato: setSolicitanteCancelamento(tipoSolicitante)
+  S -> contrato: setMotivoCancelamento(motivo)
+  
+  note right of contrato
+    O atributo status permanece como StatusContrato.ATIVO.
+    Nenhum registro é excluído fisicamente.
   end note
-  DB --> A: confirmação
-  A -> DB: INSERT log de auditoria
-  A -> N: notifica a outra parte com a data efetiva
-  A --> F: 200 OK + data de encerramento
-  deactivate A
-  F --> SOL: confirma e exibe a data efetiva
+  
+  S -> RepoContrato: atualizar(contrato)
+  S -> S: registrarLogAuditoria()
+  S -> N: notificarAvisoPrevio(idOutraParte, dataEfetiva)
+  
+  S --> F: CancelamentoSolicitadoDTO(dataEfetiva)
+  deactivate S
+  F --> SOL: confirmarSolicitacao(dataEfetiva)
 end
 
 == Durante os 30 dias seguintes ==
 
-note over A, DB
+note over S, RepoContrato
   O contrato segue ativo: rotas continuam
   sendo geradas e mensalidades continuam
-  sendo emitidas normalmente.
+  sendo emitidas normalmente nas respectivas rotinas.
 end note
 
 == Encerramento automático na data efetiva ==
 
-S -> J: dispara diariamente
-activate J
-J -> DB: SELECT contratos WHERE data_encerramento <= hoje E status = ativo
-DB --> J: contratos vencidos
+AGENDA -> S: processarEncerramentosEfetivos(hoje)
+activate S
+S -> RepoContrato: buscarParaEncerramento(hoje, StatusContrato.ATIVO)
+activate RepoContrato
+RepoContrato --> S: contratosVencidos : List<Contrato>
+deactivate RepoContrato
 
-loop para cada contrato vencido
-  J -> DB: UPDATE contrato SET status = encerrado
-  J -> DB: SELECT mensalidades pendentes do contrato
-  DB --> J: pendências
-  opt há mensalidades em aberto
-    J -> N: informa as pendências às partes
+loop para cada contrato em contratosVencidos
+  S -> contrato: setStatus(StatusContrato.ENCERRADO)
+  
+  S -> RepoMensalidade: buscarPorContratoEStatus(contrato.id, StatusMensalidade.PENDENTE)
+  activate RepoMensalidade
+  RepoMensalidade --> S: mensalidadesPendentes : List<Mensalidade>
+  deactivate RepoMensalidade
+  
+  opt !mensalidadesPendentes.isEmpty()
+    S -> N: notificarPendenciasFinanceiras(contrato.partes, mensalidadesPendentes)
   end
-  J -> N: comunica o encerramento a ambas as partes
-  J -> DB: INSERT log de auditoria
+  
+  S -> RepoContrato: atualizar(contrato)
+  S -> N: notificarEncerramento(contrato.partes)
+  S -> S: registrarLogAuditoria()
 end
-J --> S: encerra a execução
-deactivate J
+S --> AGENDA: logProcessamentoConcluido()
+deactivate S
 @enduml
 ```
