@@ -2,7 +2,7 @@
 ---
 
 ## 🔴​Buscar motorista:
-<img width="1044" height="564" alt="image" src="https://github.com/user-attachments/assets/f8a4b772-7cc1-4238-8385-1ff02703c91d" />
+<img width="900" height="564" alt="image" src="https://github.com/user-attachments/assets/f8a4b772-7cc1-4238-8385-1ff02703c91d" />
 
 ### ⚫Codigo do diagrama:
 ```
@@ -73,7 +73,7 @@ end note
 @enduml
 ```
 ## 🔴​Contratação:
-<img width="1044" height="1044" alt="image" src="https://github.com/user-attachments/assets/ac1a0ea8-1a6d-4c5a-9ad1-6898fe19f724" />
+<img width="900" height="1044" alt="image" src="https://github.com/user-attachments/assets/ac1a0ea8-1a6d-4c5a-9ad1-6898fe19f724" />
 
 ### ⚫Codigo do diagrama:
 ```
@@ -198,7 +198,7 @@ end
 ```
 
 ## 🔴​Geral Rota:
-<img width="1044" height="627" alt="image" src="https://github.com/user-attachments/assets/1ce1f128-5397-46e9-93f4-9c99c39c59ce" />
+<img width="900" height="627" alt="image" src="https://github.com/user-attachments/assets/1ce1f128-5397-46e9-93f4-9c99c39c59ce" />
 
 ### ⚫Codigo do diagrama:
 
@@ -280,7 +280,7 @@ end
 ```
 
 ## 🔴​Mesalidades:
-<img width="1044" height="854" alt="image" src="https://github.com/user-attachments/assets/c2680d3f-656f-4e9d-ad49-4c0291ff0993" />
+<img width="900" height="854" alt="image" src="https://github.com/user-attachments/assets/c2680d3f-656f-4e9d-ad49-4c0291ff0993" />
 
 ### ⚫Codigo do diagrama:
 ```
@@ -377,7 +377,7 @@ end note
 @enduml
 ```
 ## 🔴​Cancelamento:
-<img width="1044" height="822" alt="image" src="https://github.com/user-attachments/assets/2537d1d5-b0ac-48ba-a6ac-847deaad4379" />
+<img width="900" height="822" alt="image" src="https://github.com/user-attachments/assets/2537d1d5-b0ac-48ba-a6ac-847deaad4379" />
 
 ### ⚫Codigo do diagrama:
 ```
