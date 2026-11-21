@@ -1,9 +1,16 @@
-<img width="1274" height="1162" alt="image" src="https://github.com/user-attachments/assets/41b25cae-4040-4067-8330-afcf26fd7977" />
+![Diagrama de Casos de Uso](https://raw.githubusercontent.com/wiki/Gut0oo/Smart_Van/imagens/casos-de-uso.png)
 
 ## 🔴​Código do diagrama de caso de uso:
 ```
 @startuml
 left to right direction
+title
+Diagrama de Casos de Uso - Smart Van
+<size:6> </size>
+<size:6> </size>
+<size:6> </size>
+<size:6> </size>
+end title
 skinparam packageStyle rectangle
 skinparam nodesep 12
 skinparam ranksep 60
@@ -12,6 +19,13 @@ skinparam usecase {
   BorderColor #666666
 }
 skinparam actorStyle awesome
+skinparam usecase<<não implementado>> {
+  BackgroundColor #FFFFFF
+  BorderColor #9E9E9E
+  FontColor #9E9E9E
+  StereotypeFontColor #9E9E9E
+  BorderStyle dashed
+}
 skinparam shadowing false
 skinparam defaultFontSize 12
 
@@ -29,7 +43,7 @@ rectangle "Sistema de Transporte Escolar" {
 
   usecase "Criar conta de acesso\nno sistema" as UC01
   usecase "Autenticar-se\nno sistema" as UC02
-  usecase "Alterar credenciais\nde acesso" as UC03
+  usecase "Alterar credenciais\nde acesso" as UC03 <<não implementado>>
 
   usecase "Manter dados cadastrais\ndo responsável" as UC04
   usecase "Manter cadastro de aluno\nvinculado ao responsável" as UC05
@@ -41,17 +55,17 @@ rectangle "Sistema de Transporte Escolar" {
   usecase "Solicitar cancelamento de\ncontrato com aviso prévio" as UC11
 
   usecase "Manter dados cadastrais\ndo motorista e do veículo" as UC12
-  usecase "Enviar documentos do\nmotorista para análise" as UC13
+  usecase "Enviar documentos do\nmotorista para análise" as UC13 <<não implementado>>
   usecase "Aceitar ou recusar proposta\nde contratação recebida" as UC14
   usecase "Gerar rota do dia para\nos alunos atendidos" as UC15
   usecase "Calcular rota otimizada\ne tempo estimado" as UC16
   usecase "Notificar responsáveis sobre\ntempo estimado de chegada" as UC17
-  usecase "Consultar calendário de faltas\ndos alunos atendidos" as UC18
+  usecase "Consultar calendário de faltas\ndos alunos atendidos" as UC18 <<não implementado>>
   usecase "Emitir cobrança mensal\ndo contrato" as UC19
   usecase "Registrar pagamento de\nmensalidade recebida" as UC20
 
   usecase "Analisar documentação e\nvalidar cadastro do motorista" as UC21
-  usecase "Verificar CNH, ficha criminal\ne vistoria do veículo" as UC22
+  usecase "Verificar CNH, ficha criminal\ne vistoria do veículo" as UC22 <<não implementado>>
 }
 
 U --> UC01
@@ -88,16 +102,15 @@ UC17 --> NOTIF
 
 NOTIF -[hidden]down- A
 
-note bottom of UC11
-  Aviso prévio de 30 dias para ambas as partes.
-  O contrato permanece ativo durante o período.
-end note
+legend right
+  <b>Regras</b>
+  - Somente motoristas com cadastro validado aparecem nos resultados da busca (UC06).
+  - O contrato cancelado segue ativo até o próximo vencimento da mensalidade
+    e é encerrado nesse dia, sem gerar cobrança nova (UC11).
 
-note right of UC06
-  Somente motoristas com
-  cadastro validado aparecem
-  nos resultados da busca.
-end note
+  Casos com borda tracejada e <<não implementado>> fazem parte do projeto,
+  mas não foram implementados nesta versão.
+endlegend
 
 @enduml
 ```
